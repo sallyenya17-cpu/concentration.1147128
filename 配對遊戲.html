@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>翻牌記憶挑戰</title>
+  <style>
+    /* =========================================
+       1. 莫蘭迪藍色系變數設定
+       ========================================= */
+    :root {
+      --bg-main: #EBF0F3;          /* 霧灰藍底色 */
+      --bg-card-panel: #F7F9FA;    /* 奶油冷白面板 */
+      --morandi-primary: #6B869B;  /* 經典莫蘭迪主藍（按鈕統一色） */
+      --morandi-primary-hover: #5C768A;
+      --morandi-dark: #4A6274;     /* 深灰藍（文字與重點） */
+      --morandi-card-back: #7C96AB;/* 純色莫蘭迪藍（卡片背面） */
+      --morandi-light: #9FB3C3;    /* 淺霧霾藍（邊框與次要色） */
+      --morandi-accent: #7A9E9F;   /* 藍綠調莫蘭迪（配對成功） */
+      --morandi-warn: #B87D7B;     /* 莫蘭迪乾燥玫瑰紅（倒數緊張／失敗提示） */
+      --morandi-border: #D3DEE5;   /* 柔和邊框線 */
+      --text-main: #364958;        /* 主文字色 */
+      --text-muted: #728594;       /* 次要說明文字色 */
+      --shadow-soft: 0 8px 24px rgba(74, 98, 116, 0.10);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      line-height: 1.5;
+    }
+
+    /* 主容器 */
+    .game-wrapper {
+      width: 100%;
+      max-width: 680px;
+      background: var(--bg-card-panel);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
+      border: 1px solid var(--morandi-border);
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* =========================================
+       2. 頂部資訊列、模式切換與難度切換
+       ========================================= */
+    .header-area {
+      text-align: center;
+    }
+
+    .game-title {
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--morandi-dark);
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    /* 遊戲模式切換列（一般模式 vs 挑戰模式） */
+    .mode-bar {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .mode-btn {
+      min-height: 44px;
+      padding: 8px 20px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--morandi-light);
+      background-color: #FFFFFF;
+      color: var(--morandi-dark);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .mode-btn:hover:not(:disabled):not(.active) {
+      background-color: #E3ECF2;
+    }
+
+    .mode-btn.active {
+      background-color: var(--morandi-primary);
+      border-color: var(--morandi-primary);
+      color: #FFFFFF;
+      box-shadow: 0 4px 10px rgba(107, 134, 155, 0.25);
+    }
+
+    .mode-btn.active:hover:not(:disabled) {
+      background-color: var(--morandi-primary-hover);
+      border-color: var(--morandi-primary-hover);
+      color: #FFFFFF;
+    }
+
+    /* 一般模式格數與「開始遊戲」面板 */
+    .standard-panel {
+      display: none;
+      background-color: #EEF3F6;
+      border: 1.5px solid var(--morandi-border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      animation: panelSlideDown 0.22s ease;
+    }
+
+    .standard-panel.show {
+      display: block;
+    }
+
+    .standard-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .grid-choice-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    /* 格數難度選擇按鈕群 */
+    .diff-btn {
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1.5px solid var(--morandi-light);
+      background-color: #FFFFFF;
+      color: var(--morandi-dark);
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .diff-btn:hover:not(:disabled):not(.active) {
+      background-color: #E3ECF2;
+    }
+
+    .diff-btn.active {
+      background-color: var(--morandi-primary);
+      border-color: var(--morandi-primary);
+      color: #FFFFFF;
+      box-shadow: 0 4px 10px rgba(107, 134, 155, 0.28);
+    }
+
+    .diff-btn.active:hover:not(:disabled) {
+      background-color: var(--morandi-primary-hover);
+      border-color: var(--morandi-primary-hover);
+      color: #FFFFFF;
+    }
+
+    .start-mode-btn {
+      min-height: 44px;
+      padding: 8px 20px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--morandi-primary);
+      background-color: var(--morandi-primary);
+      color: #FFFFFF;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .start-mode-btn:hover:not(:disabled) {
+      background-color: var(--morandi-primary-hover);
+      border-color: var(--morandi-primary-hover);
+      color: #FFFFFF;
+    }
+
+    /* 遊戲進行中鎖定上方控制項的視覺狀態 */
+    .mode-btn:disabled,
+    .diff-btn:disabled,
+    .start-mode-btn:disabled,
+    .preset-btn:disabled,
+    .confirm-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .input-group input:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      background-color: #EEF2F5;
+    }
+
+    /* =========================================
+       3. 挑戰模式專屬設定面板
+       ========================================= */
+    .challenge-panel {
+      display: none;
+      background-color: #EEF3F6;
+      border: 1.5px solid var(--morandi-border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      text-align: left;
+      animation: panelSlideDown 0.22s ease;
+    }
+
+    .challenge-panel.show {
+      display: block;
+    }
+
+    @keyframes panelSlideDown {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .challenge-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .input-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background-color: #FFFFFF;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--morandi-border);
+    }
+
+    .input-group label {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--morandi-dark);
+      white-space: nowrap;
+    }
+
+    .input-group input {
+      width: 64px;
+      min-height: 32px;
+      border: 1px solid var(--morandi-light);
+      border-radius: 6px;
+      text-align: center;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      background-color: #F9FBFC;
+    }
+
+    .input-group input:focus {
+      outline: none;
+      border-color: var(--morandi-primary);
+      background-color: #FFFFFF;
+    }
+
+    .input-unit {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .panel-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .preset-btn {
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--morandi-primary);
+      background-color: #FFFFFF;
+      color: var(--morandi-primary);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .preset-btn:hover:not(:disabled) {
+      background-color: #E3ECF2;
+    }
+
+    .confirm-btn {
+      min-height: 44px;
+      padding: 8px 18px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--morandi-primary);
+      background-color: var(--morandi-primary);
+      color: #FFFFFF;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .confirm-btn:hover:not(:disabled) {
+      background-color: var(--morandi-primary-hover);
+      border-color: var(--morandi-primary-hover);
+      color: #FFFFFF;
+    }
+
+    .challenge-msg {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      text-align: center;
+      color: var(--morandi-dark);
+    }
+
+    .challenge-msg:empty {
+      display: none;
+    }
+
+    .challenge-msg.error {
+      color: var(--morandi-warn);
+      font-weight: 600;
+    }
+
+    /* 數據儀表板（時間、步數、最佳紀錄／目標） */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      background-color: var(--bg-main);
+      padding: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--morandi-border);
+    }
+
+    .stat-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--morandi-dark);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-value.danger {
+      color: var(--morandi-warn);
+    }
+
+    .stat-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    /* =========================================
+       4. 中央卡片網格區（RWD 自適應）
+       ========================================= */
+    .board-container {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 4px 0;
+    }
+
+    .card-grid {
+      display: grid;
+      gap: 10px;
+      width: 100%;
+      perspective: 1000px;
+    }
+
+    /* 電腦版預設欄數 */
+    .card-grid.grid-easy {
+      grid-template-columns: repeat(4, 1fr);
+      max-width: 520px;
+    }
+    .card-grid.grid-normal {
+      grid-template-columns: repeat(4, 1fr);
+      max-width: 520px;
+    }
+    .card-grid.grid-hard {
+      grid-template-columns: repeat(5, 1fr);
+      max-width: 600px;
+    }
+
+    /* 手機直式螢幕自動調整欄數，維持卡片大尺寸好點擊 */
+    @media (max-width: 520px) {
+      .game-wrapper {
+        padding: 16px 14px;
+        gap: 12px;
+      }
+      .game-title {
+        font-size: 1.32rem;
+      }
+      .card-grid {
+        gap: 8px;
+      }
+      .card-grid.grid-easy {
+        grid-template-columns: repeat(2, 1fr);
+        max-width: 280px;
+      }
+      .card-grid.grid-normal {
+        grid-template-columns: repeat(3, 1fr);
+        max-width: 360px;
+      }
+      .card-grid.grid-hard {
+        grid-template-columns: repeat(4, 1fr);
+        max-width: 100%;
+      }
+      .challenge-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .input-group {
+        justify-content: space-between;
+      }
+      .panel-actions {
+        justify-content: center;
+      }
+      .preset-btn, .confirm-btn {
+        flex: 1;
+      }
+    }
+
+    /* 單張卡片與 3D 翻轉結構 */
+    .card {
+      aspect-ratio: 1 / 1;
+      min-width: 44px;
+      min-height: 44px;
+      cursor: pointer;
+      position: relative;
+      user-select: none;
+    }
+
+    .card-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      border-radius: var(--radius-md);
+    }
+
+    .card.flipped .card-inner,
+    .card.matched .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: var(--radius-md);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 3px 8px rgba(74, 98, 116, 0.12);
+    }
+
+    /* 卡片背面（純色莫蘭迪藍、無漸層、無裝飾） */
+    .card-back {
+      background-color: var(--morandi-card-back);
+      border: 2px solid #FFFFFF;
+    }
+
+    .card:hover:not(.flipped):not(.matched) .card-back {
+      filter: brightness(1.04);
+    }
+
+    /* 卡片正面 */
+    .card-front {
+      background-color: #FFFFFF;
+      border: 2px solid var(--morandi-light);
+      transform: rotateY(180deg);
+      font-size: clamp(1.7rem, 5vw, 2.4rem);
+    }
+
+    /* 配對成功高亮樣式 */
+    .card.matched .card-front {
+      background-color: #E3EFEF;
+      border-color: var(--morandi-accent);
+      box-shadow: 0 0 0 2px rgba(122, 158, 159, 0.25);
+      animation: matchPop 0.38s ease;
+    }
+
+    @keyframes matchPop {
+      0% { transform: rotateY(180deg) scale(1); }
+      50% { transform: rotateY(180deg) scale(1.08); }
+      100% { transform: rotateY(180deg) scale(1); }
+    }
+
+    /* =========================================
+       5. 底部控制列
+       ========================================= */
+    .controls-bar {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+    }
+
+    .ctrl-btn {
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--morandi-border);
+      background-color: #FFFFFF;
+      color: var(--morandi-dark);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .ctrl-btn:hover {
+      background-color: #E5EDF2;
+    }
+
+    /* 與上方難度按鈕一致的莫蘭迪主藍色 */
+    .ctrl-btn.primary {
+      background-color: var(--morandi-primary);
+      border-color: var(--morandi-primary);
+      color: #FFFFFF;
+      box-shadow: 0 4px 10px rgba(107, 134, 155, 0.25);
+    }
+
+    .ctrl-btn.primary:hover {
+      background-color: var(--morandi-primary-hover);
+      border-color: var(--morandi-primary-hover);
+      color: #FFFFFF;
+    }
+
+    /* =========================================
+       6. 彈窗樣式（遊戲規則、重新開始確認 & 勝負結算）
+       ========================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(54, 73, 88, 0.45);
+      backdrop-filter: blur(3px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal-box {
+      background-color: var(--bg-card-panel);
+      border: 1px solid var(--morandi-border);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 14px 36px rgba(42, 60, 74, 0.22);
+      width: 100%;
+      max-width: 400px;
+      padding: 24px 22px;
+      text-align: center;
+      animation: modalFadeIn 0.25s ease;
+    }
+
+    @keyframes modalFadeIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--morandi-dark);
+      margin-bottom: 12px;
+    }
+
+    .modal-title.lose {
+      color: var(--morandi-warn);
+    }
+
+    .modal-body {
+      font-size: 0.96rem;
+      color: var(--text-main);
+      margin-bottom: 20px;
+      line-height: 1.65;
+    }
+
+    .modal-btn-group {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .modal-btn-group .ctrl-btn {
+      flex: 1;
+    }
+
+    .rule-list {
+      text-align: left;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .result-highlight {
+      background-color: var(--bg-main);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin: 12px 0;
+      display: flex;
+      justify-content: space-around;
+      border: 1px solid var(--morandi-border);
+    }
+
+    .new-record-badge {
+      display: inline-block;
+      background-color: var(--morandi-accent);
+      color: #FFFFFF;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================
+       主畫面容器
+       ========================================= -->
+  <main class="game-wrapper">
+    <!-- 頂部標題、模式與格數切換 -->
+    <header class="header-area">
+      <h1 class="game-title">翻牌記憶挑戰</h1>
+
+      <!-- 模式選擇：初始為未選中白色狀態 -->
+      <div class="mode-bar" role="group" aria-label="選擇遊戲模式">
+        <button type="button" class="mode-btn" data-mode="standard">一般模式</button>
+        <button type="button" class="mode-btn" data-mode="challenge">挑戰模式</button>
+      </div>
+
+      <!-- 一般模式：選擇格數 + 開始遊戲按鈕 -->
+      <section class="standard-panel" id="standardPanel" aria-label="一般模式格數與開始">
+        <div class="standard-row">
+          <div class="grid-choice-group" role="group" aria-label="選擇格數">
+            <button type="button" class="diff-btn" data-level="easy">8 格</button>
+            <button type="button" class="diff-btn" data-level="normal">12 格</button>
+            <button type="button" class="diff-btn" data-level="hard">20 格</button>
+          </div>
+          <button type="button" class="start-mode-btn" id="startStandardBtn">開始遊戲</button>
+        </div>
+      </section>
+
+      <!-- 挑戰模式專屬設定列 -->
+      <section class="challenge-panel" id="challengePanel" aria-label="挑戰模式條件設定">
+        <div class="challenge-row">
+          <div class="input-group">
+            <label for="limitTimeInput">⏱️ 時間限制</label>
+            <div>
+              <input type="number" id="limitTimeInput" min="5" max="600" value="25" />
+              <span class="input-unit">秒</span>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="limitMovesInput">👣 步數限制</label>
+            <div>
+              <input type="number" id="limitMovesInput" min="4" max="200" value="8" />
+              <span class="input-unit">步</span>
+            </div>
+          </div>
+
+          <div class="panel-actions">
+            <button type="button" class="preset-btn" id="computerPresetBtn">💻 電腦設定</button>
+            <button type="button" class="confirm-btn" id="applyChallengeBtn">開始遊戲</button>
+          </div>
+        </div>
+        <div class="challenge-msg" id="challengeMsg"></div>
+      </section>
+
+      <!-- 即時數據儀表板 -->
+      <section class="stats-grid" aria-label="遊戲統計數據">
+        <div class="stat-box">
+          <span class="stat-label" id="timeStatLabel">經過時間</span>
+          <span class="stat-value" id="timerDisplay">00:00</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label" id="movesStatLabel">翻牌步數</span>
+          <span class="stat-value" id="movesDisplay">0 步</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label" id="thirdStatLabel">最佳紀錄</span>
+          <span class="stat-value" id="bestDisplay">--:--</span>
+          <span class="stat-sub" id="bestMovesDisplay">尚未通關</span>
+        </div>
+      </section>
+    </header>
+
+    <!-- 中央卡片互動區（選擇模式時牌是蓋著的，按開始遊戲會先全翻開 1.5 秒再蓋起來） -->
+    <section class="board-container">
+      <div class="card-grid grid-easy" id="cardGrid" aria-label="記憶翻牌區"></div>
+    </section>
+
+    <!-- 底部控制列（遊戲進行中仍可操作的三個按鈕） -->
+    <footer class="controls-bar">
+      <button type="button" class="ctrl-btn primary" id="restartBtn">🔄 重新開始</button>
+      <button type="button" class="ctrl-btn" id="rulesBtn">📖 遊戲規則</button>
+      <button type="button" class="ctrl-btn" id="soundBtn">🔊 音效：開</button>
+    </footer>
+  </main>
+
+  <!-- 重新開始確認彈窗 -->
+  <div class="modal-backdrop" id="restartConfirmModal" role="dialog" aria-modal="true" aria-labelledby="restartConfirmTitle">
+    <div class="modal-box">
+      <h2 class="modal-title" id="restartConfirmTitle">確定要重新開始嗎？</h2>
+      <div class="modal-body">
+        <p>目前的牌局進度與時間將會重置並重新洗牌。</p>
+      </div>
+      <div class="modal-btn-group">
+        <button type="button" class="ctrl-btn" id="cancelRestartBtn">取消</button>
+        <button type="button" class="ctrl-btn primary" id="confirmRestartBtn">確定重新開始</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 遊戲規則彈窗 -->
+  <div class="modal-backdrop" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="modal-box">
+      <h2 class="modal-title" id="rulesTitle">📖 遊戲規則說明</h2>
+      <div class="modal-body">
+        <ol class="rule-list">
+          <li>選擇模式時卡牌為蓋牌狀態；按下<strong>「開始遊戲」</strong>後所有牌會先翻開 1.5 秒，隨後蓋上並開始計時與記步。</li>
+          <li><strong>一般模式</strong>：點選「一般模式」後選擇格數並按「開始遊戲」，無時間與步數上限，自由挑戰最快過關紀錄。</li>
+          <li><strong>挑戰模式</strong>：可自訂「時間限制」與「步數限制」，或點擊<strong>「電腦設定」</strong>自動帶入推薦難度，設定完成按<strong>「開始遊戲」</strong>立即開始。</li>
+          <li>在時間歸零與步數用盡前找出所有配對即算挑戰成功！</li>
+        </ol>
+      </div>
+      <button type="button" class="ctrl-btn primary" id="closeRulesBtn">我知道了</button>
+    </div>
+  </div>
+
+  <!-- 過關結算彈窗 -->
+  <div class="modal-backdrop" id="winModal" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <div class="modal-box">
+      <div id="newRecordBadge" class="new-record-badge" style="display: none;">🎉 刷新該難度最佳紀錄！</div>
+      <h2 class="modal-title" id="winTitle">✨ 恭喜挑戰成功！</h2>
+      <div class="modal-body">
+        <p id="winLevelText">已完成「8 格」全部配對</p>
+        <div class="result-highlight">
+          <div>
+            <div class="stat-label">總耗時</div>
+            <div class="stat-value" id="finalTime">00:00</div>
+          </div>
+          <div>
+            <div class="stat-label">總步數</div>
+            <div class="stat-value" id="finalMoves">0 步</div>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="ctrl-btn primary" id="playAgainBtn">🔄 再玩一局</button>
+    </div>
+  </div>
+
+  <!-- 挑戰失敗結算彈窗 -->
+  <div class="modal-backdrop" id="loseModal" role="dialog" aria-modal="true" aria-labelledby="loseTitle">
+    <div class="modal-box">
+      <h2 class="modal-title lose" id="loseTitle">⏳ 挑戰失敗</h2>
+      <div class="modal-body">
+        <p id="loseReasonText">時間已用盡，差一點就全部配對完成了！</p>
+        <div class="result-highlight">
+          <div>
+            <div class="stat-label">完成組數</div>
+            <div class="stat-value" id="losePairsText">0 / 4 組</div>
+          </div>
+          <div>
+            <div class="stat-label">已使用步數</div>
+            <div class="stat-value" id="loseMovesText">0 步</div>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="ctrl-btn primary" id="retryChallengeBtn">🔄 再挑戰一次</button>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================
+       1. 遊戲設定與預設推薦參數
+       ========================================= */
+    const LEVELS = {
+      easy:   { name: "8 格",  pairs: 4,  gridClass: "grid-easy",   presetTime: 25, presetMoves: 8 },
+      normal: { name: "12 格", pairs: 6,  gridClass: "grid-normal", presetTime: 45, presetMoves: 14 },
+      hard:   { name: "20 格", pairs: 10, gridClass: "grid-hard",   presetTime: 80, presetMoves: 24 }
+    };
+
+    const ICON_POOL = [
+      "🌊", "🐋", "⛵", "🐚", "❄️",
+      "🌙", "☁️", "🦋", "🌿", "💎"
+    ];
+
+    const STORAGE_KEY = "morandi_memory_best_v1";
+    const OPENING_PEEK_MS = 1500; // 開局全翻開讓玩家記位置的毫秒數（1.5 秒）
+
+    // 遊戲模式與狀態變數（初始不預設選中模式與格數，但下方卡牌先呈現蓋牌）
+    let currentMode = null;       // null 未選模式 | "standard" 一般模式 | "challenge" 挑戰模式
+    let currentLevel = null;      // null 未選格數 | "easy" | "normal" | "hard"
+    let boardLayoutLevel = "easy";// 牌面網格排版使用的格數
+
+    // 挑戰模式已確認生效的上限值
+    let activeTimeLimit = 25;
+    let activeMovesLimit = 8;
+
+    let flippedCards = [];
+    let matchedPairs = 0;
+    let moves = 0;
+    let seconds = 0;
+    let timerInterval = null;
+    let peekTimeout = null;
+    let isRoundActive = false;    // 本局是否已開始且尚未結束
+    let isTimerRunning = false;   // 計時器是否已啟動（按下「開始遊戲」即啟動）
+    let isBoardLocked = false;
+    let soundEnabled = true;
+
+    // DOM 元素參照
+    const cardGrid = document.getElementById("cardGrid");
+    const modeButtons = document.querySelectorAll(".mode-btn");
+    const standardPanel = document.getElementById("standardPanel");
+    const diffButtons = document.querySelectorAll(".diff-btn");
+    const startStandardBtn = document.getElementById("startStandardBtn");
+
+    const challengePanel = document.getElementById("challengePanel");
+    const limitTimeInput = document.getElementById("limitTimeInput");
+    const limitMovesInput = document.getElementById("limitMovesInput");
+    const computerPresetBtn = document.getElementById("computerPresetBtn");
+    const applyChallengeBtn = document.getElementById("applyChallengeBtn");
+    const challengeMsg = document.getElementById("challengeMsg");
+
+    const timeStatLabel = document.getElementById("timeStatLabel");
+    const movesStatLabel = document.getElementById("movesStatLabel");
+    const thirdStatLabel = document.getElementById("thirdStatLabel");
+    const timerDisplay = document.getElementById("timerDisplay");
+    const movesDisplay = document.getElementById("movesDisplay");
+    const bestDisplay = document.getElementById("bestDisplay");
+    const bestMovesDisplay = document.getElementById("bestMovesDisplay");
+
+    const restartBtn = document.getElementById("restartBtn");
+    const restartConfirmModal = document.getElementById("restartConfirmModal");
+    const cancelRestartBtn = document.getElementById("cancelRestartBtn");
+    const confirmRestartBtn = document.getElementById("confirmRestartBtn");
+
+    const rulesBtn = document.getElementById("rulesBtn");
+    const soundBtn = document.getElementById("soundBtn");
+    const rulesModal = document.getElementById("rulesModal");
+    const closeRulesBtn = document.getElementById("closeRulesBtn");
+    const winModal = document.getElementById("winModal");
+    const playAgainBtn = document.getElementById("playAgainBtn");
+    const loseModal = document.getElementById("loseModal");
+    const retryChallengeBtn = document.getElementById("retryChallengeBtn");
+
+    /* =========================================
+       2. 遊戲進行中控制項鎖定與解鎖
+       ========================================= */
+    function syncTopControlsLockState() {
+      const shouldLockTopControls = isRoundActive;
+
+      modeButtons.forEach((btn) => {
+        btn.disabled = shouldLockTopControls;
+      });
+      diffButtons.forEach((btn) => {
+        btn.disabled = shouldLockTopControls;
+      });
+      startStandardBtn.disabled = shouldLockTopControls;
+      limitTimeInput.disabled = shouldLockTopControls;
+      limitMovesInput.disabled = shouldLockTopControls;
+      computerPresetBtn.disabled = shouldLockTopControls;
+      applyChallengeBtn.disabled = shouldLockTopControls;
+    }
+
+    /* =========================================
+       3. 瀏覽器內建 Web Audio API 輕柔提示音效
+       ========================================= */
+    let audioCtx = null;
+
+    function playTone(type) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        const now = audioCtx.currentTime;
+
+        if (type === "flip") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.exponentialRampToValueAtTime(560, now + 0.08);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        } else if (type === "match") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.09);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } else if (type === "win") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.11);
+          osc.frequency.setValueAtTime(783.99, now + 0.22);
+          gain.gain.setValueAtTime(0.13, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.start(now);
+          osc.stop(now + 0.45);
+        } else if (type === "lose") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.linearRampToValueAtTime(220, now + 0.35);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+          osc.start(now);
+          osc.stop(now + 0.38);
+        }
+      } catch (e) {}
+    }
+
+    /* =========================================
+       4. 時間格式化與紀錄讀寫 (localStorage)
+       ========================================= */
+    function formatTime(totalSec) {
+      const safeSec = Math.max(0, totalSec);
+      const mins = String(Math.floor(safeSec / 60)).padStart(2, "0");
+      const secs = String(safeSec % 60).padStart(2, "0");
+      return `${mins}:${secs}`;
+    }
+
+    function loadBestRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function updateStatsHeader() {
+      timerDisplay.classList.remove("danger");
+      movesDisplay.classList.remove("danger");
+
+      if (currentMode === "challenge") {
+        timeStatLabel.textContent = "剩餘時間";
+        movesStatLabel.textContent = "剩餘步數";
+        thirdStatLabel.textContent = "挑戰目標";
+
+        const remainMoves = Math.max(0, activeMovesLimit - moves);
+        timerDisplay.textContent = formatTime(seconds);
+        movesDisplay.textContent = `${remainMoves} / ${activeMovesLimit} 步`;
+        bestDisplay.textContent = `${activeTimeLimit} 秒`;
+        bestMovesDisplay.textContent = `上限 ${activeMovesLimit} 步`;
+
+        if (seconds <= 5 && isTimerRunning && isRoundActive) {
+          timerDisplay.classList.add("danger");
+        }
+        if (remainMoves <= 2 && isTimerRunning && isRoundActive) {
+          movesDisplay.classList.add("danger");
+        }
+      } else {
+        timeStatLabel.textContent = "經過時間";
+        movesStatLabel.textContent = "翻牌步數";
+        thirdStatLabel.textContent = "最佳紀錄";
+        timerDisplay.textContent = formatTime(seconds);
+        movesDisplay.textContent = `${moves} 步`;
+
+        const targetLevel = currentLevel || boardLayoutLevel;
+        const records = loadBestRecords();
+        const rec = records[targetLevel];
+        if (rec && typeof rec.seconds === "number") {
+          bestDisplay.textContent = formatTime(rec.seconds);
+          bestMovesDisplay.textContent = `最少 ${rec.moves} 步`;
+        } else {
+          bestDisplay.textContent = "--:--";
+          bestMovesDisplay.textContent = "尚未通關";
+        }
+      }
+    }
+
+    function saveBestRecordIfBetter(level, finalSec, finalMov) {
+      const records = loadBestRecords();
+      const prev = records[level];
+      let isNewRecord = false;
+
+      if (!prev || finalSec < prev.seconds || (finalSec === prev.seconds && finalMov < prev.moves)) {
+        records[level] = { seconds: finalSec, moves: finalMov };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        } catch (e) {}
+        isNewRecord = true;
+      }
+      return isNewRecord;
+    }
+
+    /* =========================================
+       5. 挑戰設定驗證與電腦預設套用
+       ========================================= */
+    function fillPresetInputsForLevel(level) {
+      const targetLevel = level || "easy";
+      const cfg = LEVELS[targetLevel];
+      limitTimeInput.value = cfg.presetTime;
+      limitMovesInput.value = cfg.presetMoves;
+    }
+
+    function applyChallengeSettings() {
+      if (isRoundActive) return false;
+      if (!currentLevel) {
+        currentLevel = "easy";
+        boardLayoutLevel = "easy";
+      }
+
+      const parsedTime = parseInt(limitTimeInput.value, 10);
+      const parsedMoves = parseInt(limitMovesInput.value, 10);
+      const minRequiredMoves = LEVELS[currentLevel].pairs;
+
+      if (isNaN(parsedTime) || parsedTime < 5 || parsedTime > 600) {
+        challengeMsg.textContent = "⚠️ 時間限制請輸入 5 ～ 600 之間的整數秒數！";
+        challengeMsg.classList.add("error");
+        return false;
+      }
+
+      if (isNaN(parsedMoves) || parsedMoves < minRequiredMoves || parsedMoves > 200) {
+        challengeMsg.textContent = `⚠️ 此格數至少需要 ${minRequiredMoves} 步才能配對完，請輸入 ${minRequiredMoves} ～ 200 步！`;
+        challengeMsg.classList.add("error");
+        return false;
+      }
+
+      activeTimeLimit = parsedTime;
+      activeMovesLimit = parsedMoves;
+      challengeMsg.textContent = "";
+      challengeMsg.classList.remove("error");
+      startBoardGame();
+      return true;
+    }
+
+    /* =========================================
+       6. 計時器與開局翻牌預覽控制
+       ========================================= */
+    function startTimer() {
+      if (isTimerRunning || !isRoundActive) return;
+      isTimerRunning = true;
+
+      timerInterval = setInterval(() => {
+        if (currentMode === "challenge") {
+          seconds -= 1;
+          updateStatsHeader();
+          if (seconds <= 0) {
+            handleLose("時間已用盡，差一點就全部配對完成了！");
+          }
+        } else {
+          seconds += 1;
+          updateStatsHeader();
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      isTimerRunning = false;
+    }
+
+    function clearPeekTimeout() {
+      if (peekTimeout) {
+        clearTimeout(peekTimeout);
+        peekTimeout = null;
+      }
+    }
+
+    /* =========================================
+       7. 洗牌、渲染牌面、開始牌局與重置
+       ========================================= */
+    function shuffleArray(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function renderCards(levelKey, activePlay) {
+      const config = LEVELS[levelKey];
+      cardGrid.className = `card-grid ${config.gridClass}`;
+      cardGrid.innerHTML = "";
+
+      const selectedIcons = shuffleArray(ICON_POOL).slice(0, config.pairs);
+      const deck = shuffleArray([...selectedIcons, ...selectedIcons]);
+
+      deck.forEach((icon, index) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.dataset.icon = icon;
+        card.dataset.index = index;
+        card.setAttribute("role", "button");
+        card.setAttribute("aria-label", "未翻開的記憶卡片");
+
+        card.innerHTML = `
+          <div class="card-inner">
+            <div class="card-face card-back"></div>
+            <div class="card-face card-front">${icon}</div>
+          </div>
+        `;
+
+        if (activePlay) {
+          card.addEventListener("click", () => handleCardClick(card));
+        }
+        cardGrid.appendChild(card);
+      });
+    }
+
+    function revealAllCardsForPreview() {
+      const allCards = cardGrid.querySelectorAll(".card");
+      isBoardLocked = true;
+      allCards.forEach((card) => card.classList.add("flipped"));
+
+      peekTimeout = setTimeout(() => {
+        peekTimeout = null;
+        if (!isRoundActive) return;
+        allCards.forEach((card) => {
+          if (!card.classList.contains("matched")) {
+            card.classList.remove("flipped");
+          }
+        });
+        isBoardLocked = false;
+      }, OPENING_PEEK_MS);
+    }
+
+    function startBoardGame() {
+      if (!currentMode) return;
+      if (!currentLevel) {
+        currentLevel = "easy";
+      }
+      boardLayoutLevel = currentLevel;
+
+      stopTimer();
+      clearPeekTimeout();
+      flippedCards = [];
+      matchedPairs = 0;
+      moves = 0;
+      seconds = currentMode === "challenge" ? activeTimeLimit : 0;
+      isRoundActive = true;
+      isBoardLocked = false;
+
+      syncTopControlsLockState();
+      restartConfirmModal.classList.remove("show");
+      winModal.classList.remove("show");
+      loseModal.classList.remove("show");
+      updateStatsHeader();
+      renderCards(boardLayoutLevel, true);
+      revealAllCardsForPreview();
+      startTimer();
+    }
+
+    function resetToIdleState() {
+      stopTimer();
+      clearPeekTimeout();
+      flippedCards = [];
+      matchedPairs = 0;
+      moves = 0;
+      seconds = 0;
+      isRoundActive = false;
+      isBoardLocked = false;
+
+      currentMode = null;
+      currentLevel = null;
+      boardLayoutLevel = "easy";
+
+      modeButtons.forEach((b) => b.classList.remove("active"));
+      diffButtons.forEach((b) => b.classList.remove("active"));
+      standardPanel.classList.remove("show");
+      challengePanel.classList.remove("show");
+      challengeMsg.textContent = "";
+      challengeMsg.classList.remove("error");
+
+      restartConfirmModal.classList.remove("show");
+      winModal.classList.remove("show");
+      loseModal.classList.remove("show");
+
+      syncTopControlsLockState();
+      updateStatsHeader();
+      renderCards(boardLayoutLevel, false);
+    }
+
+    /* =========================================
+       8. 翻牌互動與勝負判定
+       ========================================= */
+    function handleCardClick(card) {
+      if (!isRoundActive || isBoardLocked) return;
+      if (card.classList.contains("flipped") || card.classList.contains("matched")) return;
+
+      playTone("flip");
+      card.classList.add("flipped");
+      flippedCards.push(card);
+
+      if (flippedCards.length === 2) {
+        moves += 1;
+        updateStatsHeader();
+        checkForMatch();
+      }
+    }
+
+    function checkForMatch() {
+      isBoardLocked = true;
+      const [firstCard, secondCard] = flippedCards;
+      const isMatch = firstCard.dataset.icon === secondCard.dataset.icon;
+
+      if (isMatch) {
+        setTimeout(() => {
+          if (!isRoundActive) return;
+          firstCard.classList.add("matched");
+          secondCard.classList.add("matched");
+          playTone("match");
+          matchedPairs += 1;
+          flippedCards = [];
+          isBoardLocked = false;
+
+          if (matchedPairs === LEVELS[boardLayoutLevel].pairs) {
+            handleWin();
+            return;
+          }
+
+          if (currentMode === "challenge" && moves >= activeMovesLimit) {
+            handleLose("步數已用盡，差一點就全部配對完成了！");
+          }
+        }, 280);
+      } else {
+        setTimeout(() => {
+          if (!isRoundActive) return;
+          firstCard.classList.remove("flipped");
+          secondCard.classList.remove("flipped");
+          flippedCards = [];
+          isBoardLocked = false;
+
+          if (currentMode === "challenge" && moves >= activeMovesLimit) {
+            handleLose("步數已用盡，差一點就全部配對完成了！");
+          }
+        }, 720);
+      }
+    }
+
+    function handleWin() {
+      isRoundActive = false;
+      stopTimer();
+      clearPeekTimeout();
+      syncTopControlsLockState();
+      playTone("win");
+
+      const spentSeconds = currentMode === "challenge" ? (activeTimeLimit - seconds) : seconds;
+      let isNewRecord = false;
+
+      if (currentMode === "standard") {
+        isNewRecord = saveBestRecordIfBetter(boardLayoutLevel, spentSeconds, moves);
+        updateStatsHeader();
+      }
+
+      document.getElementById("newRecordBadge").style.display = isNewRecord ? "inline-block" : "none";
+      document.getElementById("winTitle").textContent = currentMode === "challenge" ? "🏆 挑戰模式通關！" : "✨ 恭喜挑戰成功！";
+      document.getElementById("winLevelText").textContent = `已完成「${LEVELS[boardLayoutLevel].name}」全部配對`;
+      document.getElementById("finalTime").textContent = formatTime(spentSeconds);
+      document.getElementById("finalMoves").textContent = `${moves} 步`;
+
+      setTimeout(() => {
+        winModal.classList.add("show");
+      }, 300);
+    }
+
+    function handleLose(reasonText) {
+      if (!isRoundActive) return;
+      isRoundActive = false;
+      isBoardLocked = true;
+      stopTimer();
+      clearPeekTimeout();
+      syncTopControlsLockState();
+      playTone("lose");
+
+      document.getElementById("loseReasonText").textContent = reasonText;
+      document.getElementById("losePairsText").textContent = `${matchedPairs} / ${LEVELS[boardLayoutLevel].pairs} 組`;
+      document.getElementById("loseMovesText").textContent = `${moves} 步`;
+
+      setTimeout(() => {
+        loseModal.classList.add("show");
+      }, 250);
+    }
+
+    /* =========================================
+       9. 按鈕與事件綁定
+       ========================================= */
+    // 切換一般模式 / 挑戰模式
+    modeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (isRoundActive) return;
+        const selectedMode = btn.dataset.mode;
+
+        currentMode = selectedMode;
+        modeButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        challengeMsg.textContent = "";
+        challengeMsg.classList.remove("error");
+
+        if (currentMode === "standard") {
+          standardPanel.classList.add("show");
+          challengePanel.classList.remove("show");
+          updateStatsHeader();
+        } else {
+          standardPanel.classList.remove("show");
+          challengePanel.classList.add("show");
+          fillPresetInputsForLevel(currentLevel || "easy");
+          updateStatsHeader();
+        }
+      });
+    });
+
+    // 選擇格數（8 格 / 12 格 / 20 格）
+    diffButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (isRoundActive) return;
+        currentLevel = btn.dataset.level;
+        boardLayoutLevel = currentLevel;
+        diffButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        updateStatsHeader();
+        renderCards(boardLayoutLevel, false);
+      });
+    });
+
+    // 一般模式：按下「開始遊戲」正式發牌、全翻開 1.5 秒後蓋上並開始計時
+    startStandardBtn.addEventListener("click", () => {
+      if (isRoundActive) return;
+      if (!currentLevel) {
+        currentLevel = "easy";
+        diffButtons.forEach((b) => {
+          b.classList.toggle("active", b.dataset.level === "easy");
+        });
+      }
+      startBoardGame();
+    });
+
+    // 挑戰模式：「電腦設定」一鍵帶入推薦值
+    computerPresetBtn.addEventListener("click", () => {
+      if (isRoundActive) return;
+      fillPresetInputsForLevel(currentLevel || "easy");
+      challengeMsg.classList.remove("error");
+      challengeMsg.textContent = `已帶入「${LEVELS[currentLevel || "easy"].name}」電腦設定，請按「開始遊戲」`;
+    });
+
+    // 挑戰模式：「開始遊戲」套用挑戰設定並開始
+    applyChallengeBtn.addEventListener("click", () => {
+      if (isRoundActive) return;
+      applyChallengeSettings();
+    });
+
+    // 點擊「重新開始」時先跳出確認彈窗（遊戲進行中仍可點）
+    restartBtn.addEventListener("click", () => {
+      restartConfirmModal.classList.add("show");
+    });
+
+    cancelRestartBtn.addEventListener("click", () => {
+      restartConfirmModal.classList.remove("show");
+    });
+
+    confirmRestartBtn.addEventListener("click", () => {
+      resetToIdleState();
+    });
+
+    restartConfirmModal.addEventListener("click", (e) => {
+      if (e.target === restartConfirmModal) {
+        restartConfirmModal.classList.remove("show");
+      }
+    });
+
+    // 結算彈窗「再玩一局」與「再挑戰一次」：回到最一開始的初始狀態
+    playAgainBtn.addEventListener("click", () => {
+      resetToIdleState();
+    });
+
+    retryChallengeBtn.addEventListener("click", () => {
+      resetToIdleState();
+    });
+
+    rulesBtn.addEventListener("click", () => {
+      rulesModal.classList.add("show");
+    });
+
+    closeRulesBtn.addEventListener("click", () => {
+      rulesModal.classList.remove("show");
+    });
+
+    rulesModal.addEventListener("click", (e) => {
+      if (e.target === rulesModal) {
+        rulesModal.classList.remove("show");
+      }
+    });
+
+    soundBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? "🔊 音效：開" : "🔇 音效：關";
+    });
+
+    // 啟動時維持未選中白色初始狀態，並保留下方蓋牌呈現
+    resetToIdleState();
+  </script>
+</body>
+</html>
